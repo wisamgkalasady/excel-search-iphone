@@ -1,0 +1,138 @@
+name: Build IPA (unsigned)
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Show toolchain versions
+        run: |
+          node --version
+          npm --version
+          xcodebuild -version
+
+      - name: Prepare web assets in www
+        run: |
+          set -euo pipefail
+          rm -rf www
+          mkdir -p www
+          cp index.html app.js search-engine.js worker.js manifest.webmanifest sw.js www/
+          cp -R vendor icons www/
+          ls -la www
+
+      - name: Generate Capacitor iOS project
+        run: |
+          set -euo pipefail
+          npm init -y
+          npm install --save-exact @capacitor/core@8.7.2 @capacitor/ios@8.7.2
+          npm install --save-dev --save-exact @capacitor/cli@8.7.2
+          npx cap init "باحث ملفات الإكسل" com.wisam.excelsearch --web-dir www
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Set app icon from icons/icon-512.png
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+
+          src = "icons/icon-512.png"
+          found = []
+          for root, dirs, files in os.walk("ios"):
+              if root.endswith("AppIcon.appiconset") and "Contents.json" in files:
+                  found.append(root)
+          if not found:
+              print("AppIcon.appiconset not found; keeping default icon")
+              sys.exit(0)
+          iconset = found[0]
+          with open(os.path.join(iconset, "Contents.json"), encoding="utf-8") as f:
+              contents = json.load(f)
+          done = 0
+          for image in contents.get("images", []):
+              filename = image.get("filename")
+              if not filename:
+                  continue
+              try:
+                  points = float(str(image.get("size", "1024x1024")).split("x")[0])
+                  scale = float(str(image.get("scale", "1x")).rstrip("x"))
+                  px = int(round(points * scale))
+              except ValueError:
+                  px = 1024
+              dest = os.path.join(iconset, filename)
+              subprocess.run(
+                  ["sips", "-z", str(px), str(px), src, "--out", dest],
+                  check=True, capture_output=True,
+              )
+              print(f"icon {filename}: {px}x{px}")
+              done += 1
+          print(f"replaced {done} icon file(s) in {iconset}")
+          PY
+
+      - name: Build Release for iPhone (unsigned)
+        run: |
+          set -euo pipefail
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            CONTAINER=(-workspace "ios/App/App.xcworkspace")
+          else
+            CONTAINER=(-project "ios/App/App.xcodeproj")
+          fi
+          echo "Building with: ${CONTAINER[*]}"
+          xcodebuild \
+            "${CONTAINER[@]}" \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Payload into ExcelSearch.ipa
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "No .app found under DerivedData/Build/Products/Release-iphoneos" >&2
+            find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 3 -print >&2 || true
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+          rm -rf Payload ExcelSearch.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload ExcelSearch.ipa
+          ls -lh ExcelSearch.ipa
+          unzip -l ExcelSearch.ipa | head -n 30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExcelSearch-IPA
+          path: ExcelSearch.ipa
+          if-no-files-found: error
+          retention-days: 30
