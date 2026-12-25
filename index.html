@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>باحث ملفات الإكسل</title>
+<meta name="description" content="بحث سريع في ملفات إكسل الدعاوى والحجوزات بالاسم ورقم العقار — كل المعالجة على جهازك">
+<meta name="theme-color" content="#0a162c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="باحث الإكسل">
+<style>
+:root{
+  --navy:#0a162c; --navy2:#10203f; --gold:#c9a227; --gold2:#e8c85a;
+  --bg:#0a162c; --card:#12233f; --card2:#16294a; --text:#f2ead2;
+  --muted:#a9b4c8; --line:#2a3d63; --hit:#c9a227; --hit-text:#0a162c;
+  --ok:#2e9e5b; --maybe:#8a7a3a; --case:#5b7fb8; --danger:#c0392b;
+}
+body.light{
+  --bg:#f4efe0; --card:#ffffff; --card2:#fbf7ea; --text:#14233f;
+  --muted:#5c6a82; --line:#d8cfae; --hit:#ffe08a; --hit-text:#14233f;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);
+  font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{background:linear-gradient(180deg,var(--navy2),var(--navy));
+  border-bottom:3px solid var(--gold);padding:10px 14px 8px;
+  position:sticky;top:0;z-index:20}
+body.light header{background:linear-gradient(180deg,#16294a,#0a162c);color:#f2ead2}
+.hrow{display:flex;align-items:center;gap:10px}
+.hrow img{width:40px;height:40px;border-radius:9px}
+.htitle{flex:1;min-width:0}
+.htitle h1{margin:0;font-size:19px;color:var(--gold2);line-height:1.25}
+.htitle p{margin:0;font-size:12px;color:#c8d2e4}
+.iconbtn{background:transparent;border:1.5px solid var(--gold);color:var(--gold2);
+  border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:none}
+.ticker{overflow:hidden;white-space:nowrap;margin-top:8px;
+  border-top:1px solid #2a3d63;border-bottom:1px solid #2a3d63;padding:5px 0}
+.ticker .track{display:inline-block;animation:tick 60s linear infinite;
+  color:#e8c85a;font-size:14px}
+.ticker .lbl{color:#0a162c;background:var(--gold);border-radius:6px;
+  padding:1px 8px;font-weight:700;margin-left:10px}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(50%)}}
+main{padding:12px 12px 90px;max-width:860px;margin:0 auto}
+.searchbox{display:flex;gap:8px}
+.searchbox input{flex:1;min-width:0;font-size:19px;padding:13px 14px;
+  border-radius:14px;border:2px solid var(--gold);background:var(--card);
+  color:var(--text);outline:none}
+.searchbox input:focus{border-color:var(--gold2)}
+.btn{background:var(--gold);color:#0a162c;border:none;border-radius:14px;
+  font-size:17px;font-weight:700;padding:0 20px;cursor:pointer}
+.btn:active{filter:brightness(1.12)}
+.btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold)}
+.controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.toggle{flex:1;min-width:100px;padding:11px 6px;border-radius:12px;cursor:pointer;
+  border:2px solid var(--line);background:var(--card);color:var(--muted);
+  font-size:15px;font-weight:700}
+.toggle.on{border-color:var(--gold);color:var(--gold);background:var(--card2)}
+.toggle.clear{flex:0 0 auto;color:#e08a80;border-color:#6b3530;padding:11px 14px}
+.files{margin-top:14px}
+.files h2{font-size:15px;color:var(--gold);margin:0 0 8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--text);
+  border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px}
+.chip.sel{border-color:var(--gold);background:var(--card2);font-weight:700}
+.chip .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.chip .del{color:#e08a80;font-weight:700;padding:0 2px}
+.addfile{width:100%;margin-top:10px;padding:14px;border-radius:14px;cursor:pointer;
+  border:2px dashed var(--gold);background:transparent;color:var(--gold);
+  font-size:16px;font-weight:700}
+.note{color:var(--muted);font-size:13px;line-height:1.7;margin-top:8px}
+.count{margin:16px 2px 8px;font-size:15px;color:var(--muted);line-height:1.7}
+.count b{color:var(--gold);font-size:17px}
+.card{background:var(--card);border:1.5px solid var(--line);
+  border-right:5px solid var(--gold);border-radius:14px;
+  padding:11px 13px;margin-bottom:10px;cursor:pointer}
+.card:active{background:var(--card2)}
+.card .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.card .fname{font-weight:800}
+.badge{border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;color:#fff}
+.badge.ok{background:var(--ok)} .badge.maybe{background:var(--maybe)}
+.badge.case{background:var(--case)}
+.card .cells{font-size:16px;line-height:1.85;word-break:break-word}
+.card .cells .sep{color:var(--gold);margin:0 5px}
+mark{background:var(--hit);color:var(--hit-text);border-radius:4px;padding:0 2px}
+.numchain{direction:ltr;unicode-bidi:isolate}
+.more{width:100%;padding:14px;border-radius:14px;font-size:16px;font-weight:700;
+  background:var(--card);color:var(--gold);border:2px solid var(--gold);cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:38px 16px;line-height:2;font-size:16px}
+.history{position:relative}
+.histlist{position:absolute;top:6px;right:0;left:0;z-index:15;background:var(--card);
+  border:2px solid var(--gold);border-radius:14px;overflow:hidden;
+  box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.histlist button{display:block;width:100%;text-align:right;background:none;border:none;
+  color:var(--text);font-size:16px;padding:12px 14px;cursor:pointer;
+  border-bottom:1px solid var(--line)}
+.histlist button:last-child{border-bottom:none}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(4,8,18,.66);
+  display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.sheet .panel{background:var(--bg);width:100%;max-height:88vh;overflow:auto;
+  border-top:3px solid var(--gold);border-radius:20px 20px 0 0;
+  padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 4px;color:var(--gold);font-size:18px}
+.sheet .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.kv{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);
+  font-size:16px;line-height:1.8}
+.kv .k{flex:0 0 34%;color:var(--gold);font-weight:700;word-break:break-word}
+.kv .v{flex:1;word-break:break-word}
+.kv .cp{flex:none;background:none;border:1.5px solid var(--line);color:var(--muted);
+  border-radius:9px;width:38px;height:38px;font-size:16px;cursor:pointer}
+.sheet .actions{display:flex;gap:10px;margin-top:16px}
+.sheet .actions .btn{flex:1;padding:14px}
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));right:50%;
+  transform:translateX(50%);background:var(--gold);color:#0a162c;font-weight:700;
+  border-radius:999px;padding:10px 22px;z-index:60;display:none;font-size:15px}
+footer{color:var(--muted);text-align:center;font-size:12.5px;padding:8px 16px 26px;line-height:1.9}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <img src="icons/icon-192.png" alt="">
+    <div class="htitle">
+      <h1>باحث ملفات الإكسل</h1>
+      <p>الشعبة القانونية — تطوير: وسام الاسدي</p>
+    </div>
+    <button class="iconbtn" id="themeBtn" title="وضع ليلي/فاتح">🌙</button>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="track" id="tickerTrack"></div></div>
+</header>
+
+<main>
+  <div class="searchbox">
+    <input id="q" type="search" inputmode="search" autocomplete="off"
+           placeholder="ابحث بالاسم أو رقم العقار…" aria-label="خانة البحث">
+    <button class="btn" id="searchBtn">بحث</button>
+  </div>
+  <div class="history"><div class="histlist" id="histList" hidden></div></div>
+
+  <div class="controls">
+    <button class="toggle" id="instantBtn">⚡ البحث الفوري</button>
+    <button class="toggle clear" id="clearBtn">✖ مسح الاسم</button>
+    <button class="toggle" id="smartBtn">🧠 البحث الذكي</button>
+  </div>
+
+  <section class="files">
+    <h2>ابحث في:</h2>
+    <div class="chips" id="fileChips"></div>
+    <button class="addfile" id="addBtn">📂 إضافة ملفات إكسل من الآيفون</button>
+    <input type="file" id="fileInput" hidden multiple
+           accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+    <p class="note">الملفات تُحفظ داخل جهازك فقط وتُفتح وحدها كل مرة،
+      وكل البحث يتم على الجهاز — لا يُرسل أي شيء إلى الإنترنت.</p>
+  </section>
+
+  <div class="count" id="count"></div>
+  <div id="results"></div>
+  <button class="more" id="moreBtn" hidden>عرض المزيد</button>
+  <div class="empty" id="empty"></div>
+</main>
+
+<footer>
+  للإضافة للشاشة الرئيسية: زر المشاركة في سفاري ⬆ ثم «إضافة إلى الشاشة الرئيسية».<br>
+  بعد أول فتح يعمل التطبيق بلا إنترنت.
+</footer>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="panel">
+    <h3 id="sheetTitle">تفاصيل النتيجة</h3>
+    <div class="sub" id="sheetSub"></div>
+    <div id="sheetBody"></div>
+    <div class="actions">
+      <button class="btn" id="copyRowBtn">📋 نسخ الصف كاملًا</button>
+      <button class="btn ghost" id="closeSheetBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="search-engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
