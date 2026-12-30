@@ -1,6 +1,6 @@
 /* يعمل بلا إنترنت بعد أول فتح: كل ملفات التطبيق محفوظة بالجهاز.
    بيانات ملفات الإكسل لا تمر هنا أبدًا — تبقى في IndexedDB على الجهاز. */
-var CACHE = 'excel-search-iphone-v1';
+var CACHE = 'excel-search-iphone-v2';
 var ASSETS = [
   '.', 'index.html', 'app.js', 'search-engine.js', 'worker.js',
   'manifest.webmanifest', 'vendor/xlsx.full.min.js',

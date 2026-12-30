@@ -400,33 +400,42 @@
     if (/^-?\d+\.0$/.test(s)) s = s.slice(0, -2);
     return s.trim();
   }
-  /* rawSheets: [{name, rows: [[cell,...],...]}] */
+  /* rawSheets: [{name, rows: [[cell,...],...]}]
+     الصفوف متفرقة: تُحفظ الخلايا الموجودة فعلًا فقط بمواضعها، ولا تُحشى
+     بفراغات حتى آخر عمود. ورقة فيها خلايا شاردة حتى XFD (16384 عمودًا)
+     كانت تجعل كل صف مصفوفة كاملة بهذا العرض فتنفد ذاكرة الآيفون ويموت
+     التطبيق عند فتح الملف. */
   function parseSheets(fileLabel, rawSheets) {
     var out = [];
     rawSheets.forEach(function (rs) {
       var vals = rs.rows || [];
       if (!vals.length) return;
-      var width = 0;
-      vals.forEach(function (r) { if (r && r.length > width) width = r.length; });
-      var rows = [], rownums = [], norm = [];
+      var rows = [], rownums = [], norm = [], presentCols = {};
       vals.forEach(function (r, i) {
-        var cells = [];
-        for (var ci = 0; ci < width; ci++) cells.push(cleanCell(r ? r[ci] : ''));
-        if (!cells.some(Boolean)) return;
+        if (!r) return;
+        var cells = [], present = [];
+        r.forEach(function (v, ci) {
+          var c = cleanCell(v);
+          if (!c) return;
+          cells[ci] = c;
+          present.push(c);
+          presentCols[ci] = true;
+        });
+        if (!present.length) return;
         rows.push(cells);
         rownums.push(i + 1);
-        norm.push(normalize(cells.join('\x00')));
+        norm.push(normalize(present.join('\x00')));
       });
       if (!rows.length) return;
       var hdr = rows.filter(function (r) {
         return r.filter(Boolean).length >= 2;
       })[0] || rows[0];
       var names = [], letters = [];
-      for (var ci2 = 0; ci2 < width; ci2++) {
-        var letter = colLetter(ci2);
-        letters.push(letter);
-        names.push(hdr[ci2] || letter);
-      }
+      Object.keys(presentCols).forEach(function (k) {
+        var ci2 = +k, letter = colLetter(ci2);
+        letters[ci2] = letter;
+        names[ci2] = hdr[ci2] || letter;
+      });
       out.push({ file: fileLabel, sheet: String(rs.name), names: names,
                  letters: letters, rows: rows, rownums: rownums, norm: norm });
     });

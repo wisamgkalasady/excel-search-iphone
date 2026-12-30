@@ -188,12 +188,29 @@
 
   function importFile(file) {
     return file.arrayBuffer().then(function (buf) {
-      var wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: true });
-      var raw = wb.SheetNames.map(function (name) {
-        return { name: name, rows: E.sheetToRows(wb.Sheets[name], XLSX.utils.decode_cell) };
+      var wb = XLSX.read(new Uint8Array(buf), {
+        type: 'array', cellDates: true,
+        cellStyles: false, cellNF: false, cellHTML: false, sheetStubs: false
       });
+      buf = null;
       var label = file.name.replace(/\.(xlsx|xlsm|xls|csv)$/i, '');
-      var sheets = E.parseSheets(label, raw);
+      /* ورقة ورقة مع إخلاء كل ورقة بعد تحويلها وتنفّس بينها:
+         الملفات الكبيرة (عشرات آلاف الصفوف) لا تُبنى كلها دفعة
+         واحدة في الذاكرة حتى لا يقتل سفاري الصفحة. */
+      var sheets = [], names = wb.SheetNames.slice();
+      function step(i) {
+        if (i >= names.length) return Promise.resolve(sheets);
+        var name = names[i];
+        $('count').textContent = 'جارٍ قراءة «' + label + '»… ورقة ' +
+          (i + 1) + ' من ' + names.length;
+        var raw = [{ name: name,
+                     rows: E.sheetToRows(wb.Sheets[name], XLSX.utils.decode_cell) }];
+        delete wb.Sheets[name];
+        sheets = sheets.concat(E.parseSheets(label, raw));
+        return new Promise(function (res) { setTimeout(res, 0); })
+          .then(function () { return step(i + 1); });
+      }
+      return step(0).then(function (sheets) {
       if (!sheets.length) throw new Error(label + ' فارغ');
       var existing = state.files.filter(function (f) { return f.label === label; })[0];
       var rec = {
@@ -206,6 +223,7 @@
       if (existing) state.files[state.files.indexOf(existing)] = rec;
       else state.files.push(rec);
       return idb().then(function (db) { return idbPut(db, rec); });
+      });
     });
   }
 
@@ -345,9 +363,10 @@
         }
         card.appendChild(meta);
         var cells = document.createElement('div'); cells.className = 'cells';
-        var first = true;
+        var first = true, shownCells = 0;
         row.forEach(function (c) {
-          if (!c) return;
+          if (!c || shownCells >= 24) return;
+          shownCells++;
           if (!first) {
             var sep = document.createElement('span');
             sep.className = 'sep'; sep.textContent = '•'; cells.appendChild(sep);
@@ -375,9 +394,10 @@
     $('sheetTitle').textContent = 'تفاصيل النتيجة';
     $('sheetSub').textContent = sh.file + ' — ' + sh.sheet + ' — صف ' + sh.rownums[ri];
     var body = $('sheetBody'); body.innerHTML = '';
-    var lines = [];
+    var lines = [], shownKv = 0;
     row.forEach(function (c, ci) {
-      if (!c) return;
+      if (!c || shownKv >= 60) return;
+      shownKv++;
       lines.push((sh.names[ci] || sh.letters[ci]) + ': ' + c);
       var kv = document.createElement('div'); kv.className = 'kv';
       var k = document.createElement('div'); k.className = 'k';
